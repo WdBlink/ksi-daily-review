@@ -17,8 +17,8 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const PACKAGE_VERSION = "0.1.0";
-const SKILL_NAME = "ksi-daily-review";
+const PACKAGE_VERSION = "0.2.0";
+const SKILL_NAME = "traceink";
 const packageRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = path.join(packageRoot, "skill");
 
@@ -86,7 +86,7 @@ function installSkill({ source, target, force }) {
   if (targetEntry?.isSymbolicLink()) {
     try {
       if (sourceFingerprint === fingerprint(target)) {
-        console.log(`KSI Daily Review is already up to date at ${target}`);
+        console.log(`Traceink is already up to date at ${target}`);
         return;
       }
     } catch {
@@ -101,7 +101,7 @@ function installSkill({ source, target, force }) {
 
   if (targetEntry) {
     if (sourceFingerprint === fingerprint(target)) {
-      console.log(`KSI Daily Review is already up to date at ${target}`);
+      console.log(`Traceink is already up to date at ${target}`);
       return;
     }
     if (!force) {
@@ -126,7 +126,7 @@ function installSkill({ source, target, force }) {
     if (!targetEntry && currentTargetEntry) {
       if (currentTargetEntry.isDirectory() && fingerprint(target) === sourceFingerprint) {
         rmSync(stageRoot, { recursive: true, force: true });
-        console.log(`KSI Daily Review is already up to date at ${target}`);
+        console.log(`Traceink is already up to date at ${target}`);
         return;
       }
       throw new Error(`The target changed during installation: ${target}. Nothing was replaced; run the command again.`);
@@ -156,8 +156,8 @@ function installSkill({ source, target, force }) {
     throw error;
   }
 
-  console.log(`Installed KSI Daily Review to ${target}`);
-  console.log("Invoke it in Codex with: $ksi-daily-review 回看今天");
+  console.log(`Installed Traceink to ${target}`);
+  console.log("Invoke it in Codex with: $traceink 回看本周");
 }
 
 function sameEntry(left, right) {
@@ -201,10 +201,10 @@ function statEntry(value) {
 }
 
 function printHelp() {
-  console.log(`KSI Daily Review ${PACKAGE_VERSION}
+  console.log(`Traceink ${PACKAGE_VERSION}
 
 Usage:
-  ksi-daily-review install [--force]
+  traceink install [--force]
 
 Installs the skill into \${CODEX_HOME:-~/.codex}/skills/${SKILL_NAME}.
 Use --force only when you intend to replace a different local copy.`);

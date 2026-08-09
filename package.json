@@ -1,16 +1,16 @@
 {
-  "name": "ksi-daily-review",
-  "version": "0.1.0",
-  "description": "A Prompt-first Codex skill for evidence-linked review of multi-Agent workdays.",
+  "name": "traceink",
+  "version": "0.2.0",
+  "description": "Turn scattered AI-agent traces into evidence-linked worklines you can understand and carry forward.",
   "type": "module",
   "bin": {
-    "ksi-daily-review": "bin/ksi-daily-review.mjs"
+    "traceink": "bin/traceink.mjs"
   },
   "files": [
-    "bin/ksi-daily-review.mjs",
+    "bin/traceink.mjs",
     "skill/SKILL.md",
     "skill/agents/openai.yaml",
-    "skill/references/ksi-review-contract.md",
+    "skill/references/editorial-contract.md",
     "LICENSE",
     "README.md"
   ],
@@ -24,18 +24,21 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/WdBlink/ksi-daily-review.git"
+    "url": "git+https://github.com/WdBlink/traceink.git"
   },
-  "homepage": "https://github.com/WdBlink/ksi-daily-review#readme",
+  "homepage": "https://github.com/WdBlink/traceink#readme",
   "bugs": {
-    "url": "https://github.com/WdBlink/ksi-daily-review/issues"
+    "url": "https://github.com/WdBlink/traceink/issues"
   },
   "keywords": [
     "codex",
     "agent-skill",
-    "daily-review",
+    "work-review",
+    "weekly-review",
     "claude-code",
-    "ksi",
+    "work-journal",
+    "agent-traces",
+    "knowledge-management",
     "work-continuity"
   ],
   "author": "WdBlink",
