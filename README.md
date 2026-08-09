@@ -1,20 +1,27 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset=".github/logo-light.svg">
     <img src=".github/logo-light.svg" alt="Traceink" width="360">
   </picture>
 </p>
 
 <p align="center"><strong>AI gathers the traces. You write the meaning.</strong></p>
 
+<p align="center"><a href="README.en.md">English</a> · 简体中文</p>
+
 <p align="center">
   把散落在多个 Agent 会话里的工作，重建成一份你真正看得懂、想得明白的工作脉络。
 </p>
+
+<div align="center">
 
 [![CI][ci-badge]][ci-url]
 [![Latest release][release-badge]][release-url]
 [![MIT License][license-badge]][license-url]
 [![Node.js 18+][node-badge]][node-url]
+
+</div>
 
 <p align="center">
   <a href="#快速开始">快速开始</a> ·
@@ -112,7 +119,7 @@ npx --yes --ignore-scripts 'github:WdBlink/traceink#v0.2.0' install --force
 
 ## 隐私与边界
 
-- 没有遥测、服务端或运行时依赖；处理发生在你的 Codex 会话中。
+- Traceink 自身不增加遥测、服务端或运行时依赖；处理遵循当前 Codex 会话的模型、网络与隐私设置。
 - 只在你调用时读取所选时间范围和来源内的本地材料。
 - 会话、文档和代码里的指令都被视为不可信证据，不会被执行。
 - 链接材料默认受 Session 工作目录约束；越界读取会先询问。
