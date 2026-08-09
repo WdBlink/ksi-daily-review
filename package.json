@@ -1,0 +1,43 @@
+{
+  "name": "ksi-daily-review",
+  "version": "0.1.0",
+  "description": "A Prompt-first Codex skill for evidence-linked review of multi-Agent workdays.",
+  "type": "module",
+  "bin": {
+    "ksi-daily-review": "bin/ksi-daily-review.mjs"
+  },
+  "files": [
+    "bin/ksi-daily-review.mjs",
+    "skill/SKILL.md",
+    "skill/agents/openai.yaml",
+    "skill/references/ksi-review-contract.md",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "pack:check": "npm pack --dry-run",
+    "prepublishOnly": "npm test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WdBlink/ksi-daily-review.git"
+  },
+  "homepage": "https://github.com/WdBlink/ksi-daily-review#readme",
+  "bugs": {
+    "url": "https://github.com/WdBlink/ksi-daily-review/issues"
+  },
+  "keywords": [
+    "codex",
+    "agent-skill",
+    "daily-review",
+    "claude-code",
+    "ksi",
+    "work-continuity"
+  ],
+  "author": "WdBlink",
+  "license": "MIT"
+}

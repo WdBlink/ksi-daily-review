@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const cliPath = path.join(repoRoot, "bin", "ksi-daily-review.mjs");
+
+test("installs the complete skill into CODEX_HOME", async () => {
+  const codexHome = await mkdtemp(path.join(os.tmpdir(), "ksi-review-install-"));
+  const result = run(["install"], codexHome);
+
+  assert.equal(result.status, 0, result.stderr);
+  const target = path.join(codexHome, "skills", "ksi-daily-review");
+  assert.match(await readFile(path.join(target, "SKILL.md"), "utf8"), /name: ksi-daily-review/);
+  assert.match(await readFile(path.join(target, "references", "ksi-review-contract.md"), "utf8"), /KSI-informed Daily Review contract/);
+  assert.match(await readFile(path.join(target, "agents", "openai.yaml"), "utf8"), /KSI Daily Review/);
+});
+
+test("reinstalling identical content is idempotent", async () => {
+  const codexHome = await mkdtemp(path.join(os.tmpdir(), "ksi-review-idempotent-"));
+  assert.equal(run(["install"], codexHome).status, 0);
+
+  const second = run(["install"], codexHome);
+  assert.equal(second.status, 0, second.stderr);
+  assert.match(second.stdout, /already up to date/i);
+});
+
+test("refuses to overwrite a different installation without force", async () => {
+  const codexHome = await mkdtemp(path.join(os.tmpdir(), "ksi-review-refuse-"));
+  const target = path.join(codexHome, "skills", "ksi-daily-review");
+  await mkdir(target, { recursive: true });
+  await writeFile(path.join(target, "SKILL.md"), "user-owned version\n", "utf8");
+
+  const result = run(["install"], codexHome);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /--force/);
+  assert.equal(await readFile(path.join(target, "SKILL.md"), "utf8"), "user-owned version\n");
+});
+
+test("force replaces a different installation", async () => {
+  const codexHome = await mkdtemp(path.join(os.tmpdir(), "ksi-review-force-"));
+  const target = path.join(codexHome, "skills", "ksi-daily-review");
+  await mkdir(target, { recursive: true });
+  await writeFile(path.join(target, "SKILL.md"), "old version\n", "utf8");
+
+  const result = run(["install", "--force"], codexHome);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(await readFile(path.join(target, "SKILL.md"), "utf8"), /name: ksi-daily-review/);
+});
+
+test("rejects unknown options instead of silently installing", async () => {
+  const codexHome = await mkdtemp(path.join(os.tmpdir(), "ksi-review-option-"));
+  const result = run(["install", "--bogus"], codexHome);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /unknown option/i);
+});
+
+test("rejects a relative CODEX_HOME", async () => {
+  const relativeHome = `.relative-codex-home-${process.pid}`;
+  try {
+    const result = run(["install"], relativeHome);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /absolute path/i);
+  } finally {
+    await rm(path.join(repoRoot, relativeHome), { recursive: true, force: true });
+  }
+});
+
+test("an identical symlink installation is a read-only no-op", async () => {
+  const codexHome = await mkdtemp(path.join(os.tmpdir(), "ksi-review-symlink-same-"));
+  const skills = path.join(codexHome, "skills");
+  await mkdir(skills, { recursive: true });
+  await symlink(path.join(repoRoot, "skill"), path.join(skills, "ksi-daily-review"));
+
+  const result = run(["install"], codexHome);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /already up to date/i);
+});
+
+test("refuses to replace a different symlink even with force", async () => {
+  const codexHome = await mkdtemp(path.join(os.tmpdir(), "ksi-review-symlink-other-"));
+  const skills = path.join(codexHome, "skills");
+  const other = await mkdtemp(path.join(os.tmpdir(), "ksi-review-other-source-"));
+  await mkdir(skills, { recursive: true });
+  await writeFile(path.join(other, "SKILL.md"), "other skill\n", "utf8");
+  const target = path.join(skills, "ksi-daily-review");
+  await symlink(other, target);
+
+  const result = run(["install", "--force"], codexHome);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /symbolic link/i);
+  assert.equal(await readFile(path.join(target, "SKILL.md"), "utf8"), "other skill\n");
+});
+
+function run(args, codexHome) {
+  return spawnSync(process.execPath, [cliPath, ...args], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: { ...process.env, CODEX_HOME: codexHome, NO_COLOR: "1" }
+  });
+}
