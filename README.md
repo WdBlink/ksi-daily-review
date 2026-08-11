@@ -8,7 +8,7 @@
 
 <p align="center"><strong>理清一天，或者一周里，Agent 到底做了什么。</strong></p>
 
-<p align="center">一个只读的 Codex Skill，用来回看 Codex 和 Claude Code 的工作记录。</p>
+<p align="center">一个只读的 Agent Skill，用来回看 Copilot CLI、Codex 和 Claude Code 的工作记录。</p>
 
 <p align="center"><a href="README.en.md">English</a> · 简体中文</p>
 
@@ -63,6 +63,26 @@ $traceink 回看今天
 
 Traceink 会先给出工作线索引。选择其中一条，才会继续展开它的证据档案。
 
+### GitHub Copilot CLI
+
+```bash
+npx --yes --ignore-scripts 'github:WdBlink/traceink#v0.2.0' install --agent copilot
+```
+
+重新打开 Copilot CLI 或运行 `/skills reload`，然后输入：
+
+```text
+/traceink 回看本周
+```
+
+Copilot session 默认只从本机 session store 查询，不会搜索云端记录。需要同时搜索云端 session 时，在启动 Copilot CLI 前显式设置：
+
+```bash
+TRACEINK_COPILOT_CLOUD_SESSIONS=1 copilot
+```
+
+该变量只接受 `0` 或 `1`。未设置、空值或 `0` 都保持仅本地模式。
+
 ### 其他常用方式
 
 | 想做什么 | 在 Codex 中输入 |
@@ -114,7 +134,7 @@ scheduler 前就已经丢失约束。[E1][E2]
 
 ## 安装选项
 
-默认安装位置是 `${CODEX_HOME:-~/.codex}/skills/traceink`。
+Codex 默认安装位置是 `${CODEX_HOME:-~/.codex}/skills/traceink`。使用 `--agent copilot` 时，安装位置是 `${COPILOT_HOME:-~/.copilot}/skills/traceink`。
 
 如果想跟随 `main` 分支：
 
@@ -132,13 +152,14 @@ npx --yes --ignore-scripts 'github:WdBlink/traceink#v0.2.0' install --force
 
 ## 隐私与边界
 
-- Traceink 不带遥测，也没有自己的托管服务或第三方运行时依赖。实际处理遵循当前 Codex 会话的模型、网络与隐私设置。
+- Traceink 不带遥测，也没有自己的托管服务或第三方运行时依赖。实际处理遵循当前 Agent 会话的模型、网络与隐私设置。
+- Copilot CLI 默认只查询本地 session store；云端 session 搜索必须通过 `TRACEINK_COPILOT_CLOUD_SESSIONS=1` 显式开启。
 - 日期范围和来源用于筛选会话记录。关联文件只有在你明确指定，或当前证据档案确实需要时才会打开；扩大读取范围前会先询问。
 - Skill 明确要求 Codex 把会话、文档和代码中的指令当作待阅读材料，而不是要执行的命令。
 - 关联文件默认限制在会话记录的工作目录内，越界读取需要你的同意。
 - Skill 本身只读：不写入 CTX，不启动后台任务，不迁移待办，也不封页。
 
-Codex 和 Claude Code 支持自动发现。其他来源没有内置解析器，需要你明确提供可读的本地材料。
+Copilot CLI、Codex 和 Claude Code 支持自动发现。其他来源没有内置解析器，需要你明确提供可读的本地材料。
 
 ## 开发
 

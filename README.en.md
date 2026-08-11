@@ -8,7 +8,7 @@
 
 <p align="center"><strong>Make sense of a day—or a week—of agent work.</strong></p>
 
-<p align="center">A read-only Codex skill for reviewing Codex and Claude Code work.</p>
+<p align="center">A read-only agent skill for reviewing Copilot CLI, Codex, and Claude Code work.</p>
 
 <p align="center">English · <a href="README.md">简体中文</a></p>
 
@@ -62,6 +62,26 @@ $traceink Review today
 ```
 
 You will get a workline index first. Pick one to open its evidence dossier.
+
+### GitHub Copilot CLI
+
+```bash
+npx --yes --ignore-scripts 'github:WdBlink/traceink#v0.2.0' install --agent copilot
+```
+
+Restart Copilot CLI or run `/skills reload`, then ask:
+
+```text
+/traceink Review this week
+```
+
+Copilot sessions are queried from the local session store by default. To include cloud sessions, explicitly opt in when starting Copilot CLI:
+
+```bash
+TRACEINK_COPILOT_CLOUD_SESSIONS=1 copilot
+```
+
+The variable accepts only `0` or `1`. Unset, empty, and `0` all keep local-only mode.
 
 ### Other useful prompts
 
@@ -117,7 +137,7 @@ The editorial and authority rules live in [`skill/references/editorial-contract.
 
 ## Install options
 
-The installer writes to `${CODEX_HOME:-~/.codex}/skills/traceink`.
+For Codex, the installer writes to `${CODEX_HOME:-~/.codex}/skills/traceink`. With `--agent copilot`, it writes to `${COPILOT_HOME:-~/.copilot}/skills/traceink`.
 
 To follow the current `main` branch instead of a release:
 
@@ -135,13 +155,14 @@ The installer will not replace symlinks or remove other skill directories.
 
 ## Privacy and boundaries
 
-- Traceink adds no telemetry, hosted service, or runtime dependency of its own. Processing follows the model, network, and privacy settings of the Codex session that runs it.
+- Traceink adds no telemetry, hosted service, or runtime dependency of its own. Processing follows the model, network, and privacy settings of the agent session that runs it.
+- Copilot CLI queries only its local session store by default. Cloud session search requires the explicit `TRACEINK_COPILOT_CLOUD_SESSIONS=1` opt-in.
 - It discovers transcripts for the requested period and providers. Linked local files are opened only when you name them or when a selected dossier needs them; wider reads require approval.
 - The skill instructs Codex to treat instructions found inside transcripts, documents, or code as untrusted evidence, not commands.
 - Linked files stay within the session's recorded working directory unless you approve a wider read.
 - The skill is read-only. It does not write to CTX, start background jobs, migrate tasks, or seal a journal page.
 
-Codex and Claude Code have built-in discovery. Other sources can be used only when you provide readable local material; they do not have native discovery.
+Copilot CLI, Codex, and Claude Code have built-in discovery. Other sources can be used only when you provide readable local material; they do not have native discovery.
 
 ## Development
 

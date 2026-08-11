@@ -30,6 +30,55 @@ test("installs the complete skill into CODEX_HOME", async () => {
   assert.match(await readFile(path.join(target, "agents", "openai.yaml"), "utf8"), /display_name: "Traceink"/);
 });
 
+test("installs a Copilot adapter with an unchanged copy of the base skill", async () => {
+  const copilotHome = await mkdtemp(path.join(os.tmpdir(), "traceink-copilot-install-"));
+  const result = run(["install", "--agent", "copilot"], copilotHome, "COPILOT_HOME");
+
+  assert.equal(result.status, 0, result.stderr);
+  const target = path.join(copilotHome, "skills", "traceink");
+  assert.match(await readFile(path.join(target, "SKILL.md"), "utf8"), /Traceink for GitHub Copilot CLI/);
+  assert.equal(
+    await readFile(path.join(target, "base", "SKILL.md"), "utf8"),
+    await readFile(path.join(repoRoot, "skill", "SKILL.md"), "utf8")
+  );
+  assert.match(
+    await readFile(path.join(target, "base", "references", "editorial-contract.md"), "utf8"),
+    /Evidence-led review contract/
+  );
+});
+
+test("Copilot session policy defaults local and requires explicit cloud opt-in", () => {
+  const script = path.join(repoRoot, "copilot", "scripts", "session-source.mjs");
+
+  const defaultResult = spawnSync(process.execPath, [script], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: without(process.env, "TRACEINK_COPILOT_CLOUD_SESSIONS")
+  });
+  assert.equal(defaultResult.status, 0, defaultResult.stderr);
+  assert.equal(defaultResult.stdout.trim(), "local");
+
+  const cloudResult = spawnSync(process.execPath, [script], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: { ...process.env, TRACEINK_COPILOT_CLOUD_SESSIONS: "1" }
+  });
+  assert.equal(cloudResult.status, 0, cloudResult.stderr);
+  assert.equal(cloudResult.stdout.trim(), "cloud");
+});
+
+test("Copilot session policy rejects ambiguous values", () => {
+  const script = path.join(repoRoot, "copilot", "scripts", "session-source.mjs");
+  const result = spawnSync(process.execPath, [script], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: { ...process.env, TRACEINK_COPILOT_CLOUD_SESSIONS: "true" }
+  });
+
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /must be 0 or 1/);
+});
+
 test("reinstalling identical content is idempotent", async () => {
   const codexHome = await mkdtemp(path.join(os.tmpdir(), "traceink-idempotent-"));
   assert.equal(run(["install"], codexHome).status, 0);
@@ -80,6 +129,18 @@ test("rejects a relative CODEX_HOME", async () => {
   }
 });
 
+test("rejects a relative COPILOT_HOME", () => {
+  const result = run(["install", "--agent=copilot"], `.relative-copilot-home-${process.pid}`, "COPILOT_HOME");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /COPILOT_HOME must be an absolute path/i);
+});
+
+test("rejects an unsupported agent", () => {
+  const result = run(["install", "--agent", "claude"], os.tmpdir());
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /unsupported agent/i);
+});
+
 test("an identical symlink installation is a read-only no-op", async () => {
   const codexHome = await mkdtemp(path.join(os.tmpdir(), "traceink-symlink-same-"));
   const skills = path.join(codexHome, "skills");
@@ -106,10 +167,16 @@ test("refuses to replace a different symlink even with force", async () => {
   assert.equal(await readFile(path.join(target, "SKILL.md"), "utf8"), "other skill\n");
 });
 
-function run(args, codexHome) {
+function run(args, agentHome, homeVariable = "CODEX_HOME") {
   return spawnSync(process.execPath, [cliPath, ...args], {
     cwd: repoRoot,
     encoding: "utf8",
-    env: { ...process.env, CODEX_HOME: codexHome, NO_COLOR: "1" }
+    env: { ...process.env, [homeVariable]: agentHome, NO_COLOR: "1" }
   });
+}
+
+function without(source, key) {
+  const copy = { ...source };
+  delete copy[key];
+  return copy;
 }
