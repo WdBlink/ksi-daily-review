@@ -11,6 +11,8 @@
     "skill/SKILL.md",
     "skill/agents/openai.yaml",
     "skill/references/editorial-contract.md",
+    "copilot/SKILL.md",
+    "copilot/scripts/session-source.mjs",
     "LICENSE",
     "README.md",
     "README.en.md"

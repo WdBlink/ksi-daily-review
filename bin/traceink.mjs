@@ -20,11 +20,14 @@ import { fileURLToPath } from "node:url";
 const PACKAGE_VERSION = "0.2.0";
 const SKILL_NAME = "traceink";
 const packageRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const source = path.join(packageRoot, "skill");
 
 const args = process.argv.slice(2);
-const allowedOptions = new Set(["--force", "--help", "--version"]);
-const unknownOption = args.find((arg) => arg.startsWith("-") && !allowedOptions.has(arg));
+const allowedOptions = new Set(["--force", "--help", "--version", "--agent"]);
+const unknownOption = args.find((arg) => {
+  if (!arg.startsWith("-")) return false;
+  if (arg.startsWith("--agent=")) return false;
+  return !allowedOptions.has(arg);
+});
 
 if (unknownOption) {
   console.error(`Unknown option: ${unknownOption}`);
@@ -32,7 +35,34 @@ if (unknownOption) {
   process.exit(2);
 }
 
-const positional = args.filter((arg) => !arg.startsWith("-"));
+const agentOptionIndex = args.indexOf("--agent");
+if (agentOptionIndex !== -1 && (!args[agentOptionIndex + 1] || args[agentOptionIndex + 1].startsWith("-"))) {
+  console.error("--agent requires a value: codex or copilot.");
+  printHelp();
+  process.exit(2);
+}
+
+const agentEqualsOption = args.find((arg) => arg.startsWith("--agent="));
+if (agentOptionIndex !== -1 && agentEqualsOption) {
+  console.error("Specify --agent only once.");
+  printHelp();
+  process.exit(2);
+}
+
+const agent = (
+  agentEqualsOption?.slice("--agent=".length) ??
+  (agentOptionIndex === -1 ? "codex" : args[agentOptionIndex + 1])
+).trim().toLowerCase();
+if (!["codex", "copilot"].includes(agent)) {
+  console.error(`Unsupported agent: ${agent}. Expected codex or copilot.`);
+  printHelp();
+  process.exit(2);
+}
+
+const positional = args.filter((arg, index) => {
+  if (arg.startsWith("-")) return false;
+  return index !== agentOptionIndex + 1;
+});
 const command = positional[0] ?? "install";
 const force = args.includes("--force");
 
@@ -58,22 +88,28 @@ if (positional.length > 1) {
   process.exit(2);
 }
 
-const codexHome = process.env.CODEX_HOME?.trim() || path.join(os.homedir(), ".codex");
-if (!path.isAbsolute(codexHome)) {
-  console.error(`CODEX_HOME must be an absolute path: ${codexHome}`);
+const homeVariable = agent === "copilot" ? "COPILOT_HOME" : "CODEX_HOME";
+const defaultHome = path.join(os.homedir(), agent === "copilot" ? ".copilot" : ".codex");
+const agentHome = process.env[homeVariable]?.trim() || defaultHome;
+if (!path.isAbsolute(agentHome)) {
+  console.error(`${homeVariable} must be an absolute path: ${agentHome}`);
   process.exit(1);
 }
-if (path.resolve(codexHome) === path.parse(path.resolve(codexHome)).root) {
-  console.error("CODEX_HOME cannot be the filesystem root.");
+if (path.resolve(agentHome) === path.parse(path.resolve(agentHome)).root) {
+  console.error(`${homeVariable} cannot be the filesystem root.`);
   process.exit(1);
 }
-const target = path.join(codexHome, "skills", SKILL_NAME);
+const target = path.join(agentHome, "skills", SKILL_NAME);
+let prepared;
 
 try {
-  installSkill({ source, target, force });
+  prepared = prepareSource(agent);
+  installSkill({ source: prepared.source, target, force });
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
-  process.exit(1);
+  process.exitCode = 1;
+} finally {
+  prepared?.cleanup();
 }
 
 function installSkill({ source, target, force }) {
@@ -157,7 +193,34 @@ function installSkill({ source, target, force }) {
   }
 
   console.log(`Installed Traceink to ${target}`);
-  console.log("Invoke it in Codex with: $traceink 回看本周");
+  console.log(agent === "copilot"
+    ? "Invoke it in Copilot CLI with: /traceink 回看本周"
+    : "Invoke it in Codex with: $traceink 回看本周");
+}
+
+function prepareSource(selectedAgent) {
+  if (selectedAgent === "codex") {
+    return {
+      source: path.join(packageRoot, "skill"),
+      cleanup() {}
+    };
+  }
+
+  const root = mkdtempSync(path.join(os.tmpdir(), `${SKILL_NAME}-copilot-source-`));
+  try {
+    const payload = path.join(root, "payload");
+    cpSync(path.join(packageRoot, "copilot"), payload, { recursive: true });
+    cpSync(path.join(packageRoot, "skill"), path.join(payload, "base"), { recursive: true });
+    return {
+      source: payload,
+      cleanup() {
+        rmSync(root, { recursive: true, force: true });
+      }
+    };
+  } catch (error) {
+    rmSync(root, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 function sameEntry(left, right) {
@@ -204,8 +267,10 @@ function printHelp() {
   console.log(`Traceink ${PACKAGE_VERSION}
 
 Usage:
-  traceink install [--force]
+  traceink install [--agent codex|copilot] [--force]
 
-Installs the skill into \${CODEX_HOME:-~/.codex}/skills/${SKILL_NAME}.
+Installs for Codex by default.
+Codex target:   \${CODEX_HOME:-~/.codex}/skills/${SKILL_NAME}
+Copilot target: \${COPILOT_HOME:-~/.copilot}/skills/${SKILL_NAME}
 Use --force only when you intend to replace a different local copy.`);
 }
